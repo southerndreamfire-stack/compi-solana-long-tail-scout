@@ -1,17 +1,12 @@
-import { RULE_CATALOG } from "../compi-briefs/rules.js";
+import { DEFAULT_RULE_IDS } from "../compi-briefs/rules.js";
+import type { ScreenRuleConfig } from "../compi-briefs/types.js";
 
-export type ScoutRuleConfig = {
-  minReserveUsd: number;
-  minPoolAgeHours: number;
-  maxPoolAgeHours: number;
-  maxTop10HolderPct: number;
-};
-
-export const DEFAULT_SCOUT_RULE_CONFIG: ScoutRuleConfig = {
-  minReserveUsd: 10_000,
-  minPoolAgeHours: 1,
-  maxPoolAgeHours: 720,
-  maxTop10HolderPct: 80,
+export const DEFAULT_SCREEN_RULES: ScreenRuleConfig = {
+  venue: "solana",
+  minLiquidityUsd: 10_000,
+  minVolumeH24Usd: 1_000,
+  maxPoolAgeHours: 72,
+  maxTop10HolderPct: 40,
 };
 
 function envNumber(key: string, fallback: number): number {
@@ -21,19 +16,25 @@ function envNumber(key: string, fallback: number): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
-export function loadScoutRuleConfig(): ScoutRuleConfig {
+export function loadScreenRuleConfig(overrides?: Partial<ScreenRuleConfig>): ScreenRuleConfig {
   return {
-    minReserveUsd: envNumber("SCOUT_MIN_RESERVE_USD", DEFAULT_SCOUT_RULE_CONFIG.minReserveUsd),
-    minPoolAgeHours: envNumber("SCOUT_MIN_POOL_AGE_HOURS", DEFAULT_SCOUT_RULE_CONFIG.minPoolAgeHours),
-    maxPoolAgeHours: envNumber("SCOUT_MAX_POOL_AGE_HOURS", DEFAULT_SCOUT_RULE_CONFIG.maxPoolAgeHours),
-    maxTop10HolderPct: envNumber("SCOUT_MAX_TOP10_HOLDER_PCT", DEFAULT_SCOUT_RULE_CONFIG.maxTop10HolderPct),
+    venue: overrides?.venue ?? DEFAULT_SCREEN_RULES.venue,
+    minLiquidityUsd: overrides?.minLiquidityUsd ?? envNumber("SCOUT_MIN_RESERVE_USD", DEFAULT_SCREEN_RULES.minLiquidityUsd),
+    minVolumeH24Usd: overrides?.minVolumeH24Usd ?? envNumber("SCOUT_MIN_VOLUME_H24_USD", DEFAULT_SCREEN_RULES.minVolumeH24Usd),
+    maxPoolAgeHours: overrides?.maxPoolAgeHours ?? envNumber("SCOUT_MAX_POOL_AGE_HOURS", DEFAULT_SCREEN_RULES.maxPoolAgeHours),
+    maxTop10HolderPct: overrides?.maxTop10HolderPct ?? envNumber("SCOUT_MAX_TOP10_HOLDER_PCT", DEFAULT_SCREEN_RULES.maxTop10HolderPct),
   };
 }
 
-export function listRulesPayload(config: ScoutRuleConfig) {
+export function ruleCatalog() {
   return {
-    catalog: RULE_CATALOG,
-    activeThresholds: config,
-    attribution: "Data by CoinGecko API",
+    ruleIds: DEFAULT_RULE_IDS,
+    defaults: DEFAULT_SCREEN_RULES,
+    envOverrides: [
+      "SCOUT_MIN_RESERVE_USD",
+      "SCOUT_MIN_VOLUME_H24_USD",
+      "SCOUT_MAX_POOL_AGE_HOURS",
+      "SCOUT_MAX_TOP10_HOLDER_PCT",
+    ],
   };
 }

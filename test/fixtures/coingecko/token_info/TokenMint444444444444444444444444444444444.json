@@ -5,7 +5,10 @@
       "name": "Mint Live Token",
       "symbol": "MINT",
       "mint_authority": "AuthWallet1111111111111111111111111111111",
-      "freeze_authority": "no"
+      "freeze_authority": "no",
+      "holders": {
+        "distribution_percentage": { "top_10": 20 }
+      }
     }
   }
 }

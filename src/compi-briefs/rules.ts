@@ -1,223 +1,173 @@
-import type { RuleDefinition, RuleDecision, TaggedFigure, RuleOutcome } from "./types.js";
-import type { ScoutRuleConfig } from "../scout/config.js";
+import {
+  numericFigure,
+  stringFigure,
+} from "./figures.js";
+import type { MarketSnapshot, RuleDecision, RuleOutcome, ScreenRuleConfig } from "./types.js";
 
-export const RULE_CATALOG: RuleDefinition[] = [
-  {
-    id: "min_reserve_usd",
-    title: "Minimum pool reserve",
-    description: "Drop when reserve_in_usd is below configured minimum.",
-    figureKeys: ["reserve_in_usd"],
-  },
-  {
-    id: "min_pool_age_hours",
-    title: "Minimum pool age",
-    description: "Drop when pool is younger than configured minimum hours.",
-    figureKeys: ["pool_age_hours"],
-  },
-  {
-    id: "max_pool_age_hours",
-    title: "Maximum pool age",
-    description: "Drop when pool is older than configured maximum hours.",
-    figureKeys: ["pool_age_hours"],
-  },
-  {
-    id: "mint_authority_renounced",
-    title: "Mint authority renounced",
-    description: 'Drop when mint_authority is not "no".',
-    figureKeys: ["mint_authority"],
-  },
-  {
-    id: "freeze_authority_renounced",
-    title: "Freeze authority renounced",
-    description: 'Drop when freeze_authority is not "no".',
-    figureKeys: ["freeze_authority"],
-  },
-  {
-    id: "max_top10_holder_pct",
-    title: "Top 10 holder concentration",
-    description: "Drop when top 10 holder percentage sum exceeds configured maximum.",
-    figureKeys: ["top10_holder_pct"],
-  },
-];
+export type AuthorityState = "off" | "on" | "unknown";
 
-function num(figures: Record<string, TaggedFigure>, key: string): number | null {
-  const f = figures[key];
-  if (!f || f.value === null) return null;
-  if (typeof f.value === "number") return f.value;
-  const parsed = Number(f.value);
-  return Number.isFinite(parsed) ? parsed : null;
+export function authorityState(raw: string | null): AuthorityState {
+  if (raw === null) return "unknown";
+  if (raw.toLowerCase() === "no") return "off";
+  return "on";
 }
 
-function str(figures: Record<string, TaggedFigure>, key: string): string | null {
-  const f = figures[key];
-  if (!f || f.value === null) return null;
-  return String(f.value);
-}
+export const DEFAULT_RULE_IDS = [
+  "venue",
+  "min_liquidity_usd",
+  "min_volume_h24_usd",
+  "max_pool_age_hours",
+  "mint_authority_off",
+  "freeze_authority_off",
+  "max_top10_holder_share",
+] as const;
 
-export function evaluateRules(
-  figures: Record<string, TaggedFigure>,
-  config: ScoutRuleConfig,
+export function evaluateSnapshotRules(
+  snapshot: MarketSnapshot,
+  config: ScreenRuleConfig,
 ): { verdict: RuleOutcome; decisions: RuleDecision[] } {
   const decisions: RuleDecision[] = [];
+  const figures = snapshot.figures;
 
-  const reserve = num(figures, "reserve_in_usd");
-  if (reserve === null) {
+  if (snapshot.venue !== config.venue) {
     decisions.push({
-      ruleId: "min_reserve_usd",
-      title: "Minimum pool reserve",
+      ruleId: "venue",
       outcome: "drop",
-      message: "reserve_in_usd missing",
-      figureKeys: ["reserve_in_usd"],
-    });
-  } else if (reserve < config.minReserveUsd) {
-    decisions.push({
-      ruleId: "min_reserve_usd",
-      title: "Minimum pool reserve",
-      outcome: "drop",
-      message: `reserve_in_usd ${reserve} below minimum ${config.minReserveUsd}`,
-      figureKeys: ["reserve_in_usd"],
+      reason: `venue ${snapshot.venue} is not ${config.venue}`,
     });
   } else {
     decisions.push({
-      ruleId: "min_reserve_usd",
-      title: "Minimum pool reserve",
+      ruleId: "venue",
       outcome: "pass",
-      message: `reserve_in_usd ${reserve} meets minimum ${config.minReserveUsd}`,
-      figureKeys: ["reserve_in_usd"],
+      reason: `venue is ${config.venue}`,
     });
   }
 
-  const age = num(figures, "pool_age_hours");
+  const liquidity = numericFigure(figures, "liquidityUsd");
+  if (liquidity === null) {
+    decisions.push({
+      ruleId: "min_liquidity_usd",
+      outcome: "drop",
+      reason: "liquidityUsd missing",
+    });
+  } else if (liquidity < config.minLiquidityUsd) {
+    decisions.push({
+      ruleId: "min_liquidity_usd",
+      outcome: "drop",
+      reason: `liquidityUsd ${liquidity} below ${config.minLiquidityUsd}`,
+    });
+  } else {
+    decisions.push({
+      ruleId: "min_liquidity_usd",
+      outcome: "pass",
+      reason: `liquidityUsd ${liquidity} meets minimum`,
+    });
+  }
+
+  const volume = numericFigure(figures, "volumeH24Usd");
+  if (volume === null) {
+    decisions.push({
+      ruleId: "min_volume_h24_usd",
+      outcome: "drop",
+      reason: "volumeH24Usd missing",
+    });
+  } else if (volume < config.minVolumeH24Usd) {
+    decisions.push({
+      ruleId: "min_volume_h24_usd",
+      outcome: "drop",
+      reason: `volumeH24Usd ${volume} below ${config.minVolumeH24Usd}`,
+    });
+  } else {
+    decisions.push({
+      ruleId: "min_volume_h24_usd",
+      outcome: "pass",
+      reason: `volumeH24Usd ${volume} meets minimum`,
+    });
+  }
+
+  const age = numericFigure(figures, "poolAgeHours");
   if (age === null) {
     decisions.push({
-      ruleId: "min_pool_age_hours",
-      title: "Minimum pool age",
+      ruleId: "max_pool_age_hours",
       outcome: "drop",
-      message: "pool_age_hours missing",
-      figureKeys: ["pool_age_hours"],
+      reason: "poolAgeHours missing",
     });
+  } else if (age > config.maxPoolAgeHours) {
     decisions.push({
       ruleId: "max_pool_age_hours",
-      title: "Maximum pool age",
       outcome: "drop",
-      message: "pool_age_hours missing",
-      figureKeys: ["pool_age_hours"],
-    });
-  } else {
-  if (age < config.minPoolAgeHours) {
-      decisions.push({
-        ruleId: "min_pool_age_hours",
-        title: "Minimum pool age",
-        outcome: "drop",
-        message: `pool_age_hours ${age.toFixed(2)} below minimum ${config.minPoolAgeHours}`,
-        figureKeys: ["pool_age_hours"],
-      });
-    } else {
-      decisions.push({
-        ruleId: "min_pool_age_hours",
-        title: "Minimum pool age",
-        outcome: "pass",
-        message: `pool_age_hours ${age.toFixed(2)} meets minimum ${config.minPoolAgeHours}`,
-        figureKeys: ["pool_age_hours"],
-      });
-    }
-    if (age > config.maxPoolAgeHours) {
-      decisions.push({
-        ruleId: "max_pool_age_hours",
-        title: "Maximum pool age",
-        outcome: "drop",
-        message: `pool_age_hours ${age.toFixed(2)} above maximum ${config.maxPoolAgeHours}`,
-        figureKeys: ["pool_age_hours"],
-      });
-    } else {
-      decisions.push({
-        ruleId: "max_pool_age_hours",
-        title: "Maximum pool age",
-        outcome: "pass",
-        message: `pool_age_hours ${age.toFixed(2)} within maximum ${config.maxPoolAgeHours}`,
-        figureKeys: ["pool_age_hours"],
-      });
-    }
-  }
-
-  const mint = str(figures, "mint_authority");
-  if (mint === null) {
-    decisions.push({
-      ruleId: "mint_authority_renounced",
-      title: "Mint authority renounced",
-      outcome: "drop",
-      message: "mint_authority missing",
-      figureKeys: ["mint_authority"],
-    });
-  } else if (mint.toLowerCase() !== "no") {
-    decisions.push({
-      ruleId: "mint_authority_renounced",
-      title: "Mint authority renounced",
-      outcome: "drop",
-      message: `mint_authority is ${mint}`,
-      figureKeys: ["mint_authority"],
+      reason: `poolAgeHours ${age.toFixed(2)} above ${config.maxPoolAgeHours}`,
     });
   } else {
     decisions.push({
-      ruleId: "mint_authority_renounced",
-      title: "Mint authority renounced",
+      ruleId: "max_pool_age_hours",
       outcome: "pass",
-      message: 'mint_authority is "no"',
-      figureKeys: ["mint_authority"],
+      reason: `poolAgeHours ${age.toFixed(2)} within maximum`,
     });
   }
 
-  const freeze = str(figures, "freeze_authority");
-  if (freeze === null) {
+  const mintRaw = stringFigure(figures, "mintAuthority");
+  const mint = authorityState(mintRaw);
+  if (mint === "unknown") {
     decisions.push({
-      ruleId: "freeze_authority_renounced",
-      title: "Freeze authority renounced",
+      ruleId: "mint_authority_off",
       outcome: "drop",
-      message: "freeze_authority missing",
-      figureKeys: ["freeze_authority"],
+      reason: "mintAuthority unknown (null upstream)",
     });
-  } else if (freeze.toLowerCase() !== "no") {
+  } else if (mint === "on") {
     decisions.push({
-      ruleId: "freeze_authority_renounced",
-      title: "Freeze authority renounced",
+      ruleId: "mint_authority_off",
       outcome: "drop",
-      message: `freeze_authority is ${freeze}`,
-      figureKeys: ["freeze_authority"],
+      reason: "mint authority is not off",
     });
   } else {
     decisions.push({
-      ruleId: "freeze_authority_renounced",
-      title: "Freeze authority renounced",
+      ruleId: "mint_authority_off",
       outcome: "pass",
-      message: 'freeze_authority is "no"',
-      figureKeys: ["freeze_authority"],
+      reason: 'mintAuthority is "no"',
     });
   }
 
-  const top10 = num(figures, "top10_holder_pct");
+  const freezeRaw = stringFigure(figures, "freezeAuthority");
+  const freeze = authorityState(freezeRaw);
+  if (freeze === "unknown") {
+    decisions.push({
+      ruleId: "freeze_authority_off",
+      outcome: "drop",
+      reason: "freezeAuthority unknown (null upstream)",
+    });
+  } else if (freeze === "on") {
+    decisions.push({
+      ruleId: "freeze_authority_off",
+      outcome: "drop",
+      reason: "freeze authority is not off",
+    });
+  } else {
+    decisions.push({
+      ruleId: "freeze_authority_off",
+      outcome: "pass",
+      reason: 'freezeAuthority is "no"',
+    });
+  }
+
+  const top10 = numericFigure(figures, "top10HolderSharePct");
   if (top10 === null) {
     decisions.push({
-      ruleId: "max_top10_holder_pct",
-      title: "Top 10 holder concentration",
-      outcome: "drop",
-      message: "top10_holder_pct unavailable (null holder percentages)",
-      figureKeys: ["top10_holder_pct"],
+      ruleId: "max_top10_holder_share",
+      outcome: "pass",
+      reason: "top10HolderSharePct not present; rule skipped",
     });
   } else if (top10 > config.maxTop10HolderPct) {
     decisions.push({
-      ruleId: "max_top10_holder_pct",
-      title: "Top 10 holder concentration",
+      ruleId: "max_top10_holder_share",
       outcome: "drop",
-      message: `top10_holder_pct ${top10.toFixed(2)} above maximum ${config.maxTop10HolderPct}`,
-      figureKeys: ["top10_holder_pct"],
+      reason: `top10HolderSharePct ${top10} above ${config.maxTop10HolderPct}`,
     });
   } else {
     decisions.push({
-      ruleId: "max_top10_holder_pct",
-      title: "Top 10 holder concentration",
+      ruleId: "max_top10_holder_share",
       outcome: "pass",
-      message: `top10_holder_pct ${top10.toFixed(2)} within maximum ${config.maxTop10HolderPct}`,
-      figureKeys: ["top10_holder_pct"],
+      reason: `top10HolderSharePct ${top10} within maximum`,
     });
   }
 

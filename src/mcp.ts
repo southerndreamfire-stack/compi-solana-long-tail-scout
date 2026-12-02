@@ -5,137 +5,168 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
-import { listRulesPayload, loadScoutRuleConfig } from "./scout/config.js";
-import {
-  explainPool,
-  renderBriefFromRun,
-  runScreen,
-} from "./scout/pipeline.js";
+import { ruleCatalog } from "./scout/config.js";
+import { CoinGeckoClient } from "./coingecko/client.js";
+import { compiSolanaScout } from "./solana/scout-token.js";
+import { compiSolanaNewPools } from "./solana/screen-pools.js";
+import type { ScreenRuleConfig } from "./compi-briefs/types.js";
+
+const readOnlyMeta = { readOnlyHint: true };
+
+function toolSchema() {
+  return [
+    {
+      name: "compi_solana_scout",
+      description:
+        "Solana token brief with sourced figures (price, volume, liquidity, pool age, holder concentration, mint/freeze authority). Read only.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          token: { type: "string", description: "Solana token address, name, or symbol" },
+        },
+        required: ["token"],
+      },
+      annotations: readOnlyMeta,
+    },
+    {
+      name: "compi_solana_new_pools",
+      description:
+        "Screen new Solana pools via CoinGecko megafilter; pass/drop with reasons. Read only.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          rules: {
+            type: "object",
+            properties: {
+              minLiquidityUsd: { type: "number" },
+              minVolumeH24Usd: { type: "number" },
+              maxPoolAgeHours: { type: "number" },
+              maxTop10HolderPct: { type: "number" },
+            },
+          },
+        },
+      },
+      annotations: readOnlyMeta,
+    },
+    {
+      name: "compi_scout",
+      description: "Alias: compi_solana_scout when source is solana.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          source: { type: "string", enum: ["solana"] },
+          token: { type: "string" },
+        },
+        required: ["source", "token"],
+      },
+      annotations: readOnlyMeta,
+    },
+    {
+      name: "compi_screen",
+      description: "Alias: compi_solana_new_pools when source is solana.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          source: { type: "string", enum: ["solana"] },
+          rules: { type: "object" },
+        },
+        required: ["source"],
+      },
+      annotations: readOnlyMeta,
+    },
+  ];
+}
+
+async function handleScout(client: CoinGeckoClient, token: string) {
+  const result = await compiSolanaScout(client, token);
+  return {
+    content: [
+      {
+        type: "text" as const,
+        text: JSON.stringify(result, null, 2),
+      },
+    ],
+  };
+}
+
+async function handleNewPools(
+  client: CoinGeckoClient,
+  rules?: Partial<ScreenRuleConfig>,
+) {
+  const result = await compiSolanaNewPools(client, rules);
+  return {
+    content: [
+      {
+        type: "text" as const,
+        text: JSON.stringify(result, null, 2),
+      },
+    ],
+  };
+}
 
 const server = new Server(
-  {
-    name: "compi-solana-scout",
-    version: "0.1.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  },
+  { name: "compi-solana-scout", version: "0.2.0" },
+  { capabilities: { tools: {} } },
 );
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({
-  tools: [
-    {
-      name: "scout_list_rules",
-      description:
-        "List pass/drop rule catalog and active thresholds. Read only.",
-      inputSchema: { type: "object", properties: {} },
-    },
-    {
-      name: "scout_run_screen",
-      description:
-        "Discover Solana new pools via CoinGecko, enrich, evaluate rules. Read only.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          maxCandidates: { type: "number", description: "Max pools to evaluate" },
-        },
-      },
-    },
-    {
-      name: "scout_explain_pool",
-      description:
-        "Explain pass/drop decision and tagged figures for one pool address.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          poolAddress: { type: "string" },
-        },
-        required: ["poolAddress"],
-      },
-    },
-    {
-      name: "scout_render_brief",
-      description:
-        "Run screen (fixture or live) and return markdown daily brief with CoinGecko attribution.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          withSignature: { type: "boolean", default: true },
-        },
-      },
-    },
-  ],
+  tools: toolSchema(),
 }));
 
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const name = request.params.name;
   const args = (request.params.arguments ?? {}) as Record<string, unknown>;
+  const client = CoinGeckoClient.fromEnv();
 
   try {
-    if (name === "scout_list_rules") {
-      const payload = listRulesPayload(loadScoutRuleConfig());
-      return {
-        content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
-      };
+    if (name === "compi_solana_scout") {
+      return handleScout(client, String(args.token ?? ""));
     }
-
-    if (name === "scout_run_screen") {
-      const maxCandidates =
-        typeof args.maxCandidates === "number" ? args.maxCandidates : undefined;
-      const summary = await runScreen({ maxCandidates });
-      return {
-        content: [{ type: "text", text: JSON.stringify(summary, null, 2) }],
-      };
+    if (name === "compi_solana_new_pools") {
+      return handleNewPools(client, args.rules as Partial<ScreenRuleConfig> | undefined);
     }
-
-    if (name === "scout_explain_pool") {
-      const poolAddress = String(args.poolAddress ?? "");
-      const verdict = await explainPool(poolAddress);
-      if (!verdict) {
+    if (name === "compi_scout") {
+      if (args.source !== "solana") {
         return {
           content: [
             {
               type: "text",
-              text: JSON.stringify({ error: "pool_not_in_latest_new_pools", poolAddress }),
+              text: JSON.stringify({ outcome: "error", reason: "only source=solana is supported" }),
             },
           ],
+          isError: true,
         };
       }
-      return {
-        content: [{ type: "text", text: JSON.stringify(verdict, null, 2) }],
-      };
+      return handleScout(client, String(args.token ?? ""));
+    }
+    if (name === "compi_screen") {
+      if (args.source !== "solana") {
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({ outcome: "error", reason: "only source=solana is supported" }),
+            },
+          ],
+          isError: true,
+        };
+      }
+      return handleNewPools(client, args.rules as Partial<ScreenRuleConfig> | undefined);
     }
 
-    if (name === "scout_render_brief") {
-      const summary = await runScreen();
-      const withSignature = args.withSignature !== false;
-      const brief = await renderBriefFromRun(summary, withSignature);
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify(
-              {
-                markdown: brief.markdown,
-                signature: brief.signature ?? null,
-                publicKeyBase64: brief.publicKeyBase64 ?? null,
-                summary,
-              },
-              null,
-              2,
-            ),
-          },
-        ],
-      };
-    }
-
-    throw new Error(`Unknown tool: ${name}`);
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify({ outcome: "error", reason: `unknown tool ${name}`, catalog: ruleCatalog() }),
+        },
+      ],
+      isError: true,
+    };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     return {
-      content: [{ type: "text", text: JSON.stringify({ error: message }) }],
+      content: [{ type: "text", text: JSON.stringify({ outcome: "error", reason: message }) }],
       isError: true,
     };
   }

@@ -1,98 +1,123 @@
 # compi Solana long tail scout
 
-Hackathon entry for **CoinGecko API × Superteam Long Tail**, AI Agents track. Read only MCP tools and CLI that screen new Solana DEX pools using CoinGecko onchain data and the reusable **compi briefs** layer (source tagged figures plus a pass/drop rule engine).
+Public hackathon entry for **CoinGecko API × Superteam Long Tail**, AI Agents track only. Read only agent tools that produce short, sourced briefs for Solana long tail tokens and new pools. Built on a reusable **compi briefs** layer (source tagged figures and a venue neutral pass/drop rule engine) with CoinGecko onchain data as the first live source.
 
-> **Screenshot:** TODO add daily brief screenshot under `docs/screenshots/brief.png`  
-> **Demo video:** TODO add link (3 minute walkthrough)
+**Screenshots:** TODO (`docs/screenshots/`) sourced brief, ambiguous search, new pools brief, attribution  
+**Demo video:** TODO (3 minute walkthrough link)
 
-## What was built from 1 Dec 2026
-
-Everything in this repository is new work for the hackathon (greenfield scout plus compi briefs library). It is separate from other compi projects.
-
-| Area | Purpose |
-| --- | --- |
-| `src/compi-briefs/` | Reusable tagged figures, rule evaluation, markdown brief renderer |
-| `src/coingecko/` | Solana scoped CoinGecko client (fixture or live) |
-| `src/scout/` | New pool discovery pipeline |
-| `src/mcp.ts` | MCP server (stdio) |
-| `src/cli.ts` | `compi-scout` commands |
-
-Build spec: [`uploads/ai-agents-solana-scout-spec.md`](uploads/ai-agents-solana-scout-spec.md)
+Spec: [`uploads/ai-agents-solana-scout-spec.md`](uploads/ai-agents-solana-scout-spec.md)
 
 ## Setup
 
-Requires **Node.js 20+**.
+Node.js 20+.
 
 ```bash
 npm install
 cp .env.example .env
-# Add your Pro key only in the local .env file (never commit):
-# COINGECKO_PRO_API_KEY=...
-npm run build
-npm test
 ```
 
-### MCP (Cursor / other hosts)
+Put your CoinGecko Pro key **only** in the local `.env` file (never commit):
+
+```bash
+COINGECKO_PRO_API_KEY=your_key_here
+```
+
+Header: `x-cg-pro-api-key` · Base URL: `https://pro-api.coingecko.com/api/v3`
+
+```bash
+npm run build
+npm test
+npm run start:mcp          # MCP stdio server
+npm run scout -- rules
+npm run scout -- scout TokenPass1111111111111111111111111111111111
+npm run scout -- new-pools
+```
+
+Live mode: `COMPI_DATA_MODE=live` plus a valid `COINGECKO_PRO_API_KEY`.
+
+### MCP config example
 
 ```json
 {
   "mcpServers": {
     "compi-solana-scout": {
       "command": "node",
-      "args": ["/absolute/path/to/compi-solana-long-tail-scout/dist/mcp.js"],
-      "env": {
-        "COMPI_DATA_MODE": "fixture"
-      }
+      "args": ["/absolute/path/to/dist/mcp.js"],
+      "env": { "COMPI_DATA_MODE": "fixture" }
     }
   }
 }
 ```
 
-Set `COMPI_DATA_MODE=live` and `COINGECKO_PRO_API_KEY` for live CoinGecko calls.
+## How Coingecko API is used
 
-### CLI
+| Use | Path | Fields / params |
+| --- | --- | --- |
+| Resolve name, symbol, or address | `GET /onchain/search/pools` | `query`, `network=solana`, `include=base_token,quote_token,dex` |
+| Token price, volume, liquidity | `GET /onchain/networks/solana/tokens/{address}` | `price_usd`, `volume_usd.h24`, `total_reserve_in_usd` |
+| Security and holder buckets | `GET /onchain/networks/solana/tokens/{address}/info` | `mint_authority`, `freeze_authority`, `holders.distribution_percentage.top_10` |
+| Top holders (optional enrichment) | `GET /onchain/networks/solana/tokens/{address}/top_holders` | `holders[].percentage` |
+| Pool age for a token | `GET /onchain/networks/solana/tokens/{address}/pools` | `pool_created_at`, `reserve_in_usd` |
+| New pool discovery | `GET /onchain/pools/megafilter` | `networks=solana`, `reserve_in_usd_min`, `h24_volume_usd_min`, `pool_created_hour_max`, `sort=pool_created_at_desc` |
+| Listed reference price (optional) | `GET /simple/price` | `{coin_id}.usd` when `coingecko_coin_id` is present |
 
-```bash
-npm run scout -- rules
-npm run scout -- screen
-npm run scout -- brief
-npm run scout -- screen --live   # needs COINGECKO_PRO_API_KEY
-```
+Authority mapping: `"no"` means off; any other non null value means on; `null` is unknown and fails closed on screen rules.
 
-## How CoinGecko API is used
-
-Pro base URL: `https://pro-api.coingecko.com/api/v3`  
-Auth: header `x-cg-pro-api-key` from `COINGECKO_PRO_API_KEY`.
-
-| Endpoint | Role |
-| --- | --- |
-| `/onchain/networks/solana/new_pools` | Candidate pools (`reserve_in_usd`, `pool_created_at`, `volume_usd.h24`) |
-| `/onchain/networks/solana/tokens/{token_address}/info` | `mint_authority`, `freeze_authority` |
-| `/onchain/networks/solana/tokens/{token_address}/top_holders` | `holders[].percentage` |
-| `/onchain/simple/networks/solana/token_price/{addresses}` | `attributes.token_prices` |
-
-Offline tests load recorded JSON fixtures under `test/fixtures/coingecko/`. Missing upstream fields become `null` with a `nullReason` in tool output.
+Offline tests use recorded responses under `test/fixtures/coingecko/`. Missing values are `null` with `nullReason`, never invented.
 
 ## How Solana is used
 
-- Pool and token identifiers are **Solana network onchain addresses** returned by CoinGecko (base58 strings).
-- The scout never submits transactions or moves funds.
-- Optional **Ed25519** signature over the SHA-256 digest of the rendered brief (local key only, for auditability of agent output).
+Every onchain call uses network id **`solana`**. Pool and token addresses are Solana base58 strings from CoinGecko onchain data. There is **no Solana wallet**, no user signature, no onchain program call, and **no trading** (no `compi_propose`, no swaps).
+
+## What was built from 1 Dec 2026 onwards
+
+This repository is a **new** feature surface, separate from compi trading tools and from the trade check hackathon entry:
+
+| Piece | Description |
+| --- | --- |
+| `compi-briefs` | Sourced figure shape `{ label, value, source: { provider, path, field } }` and generic pass/drop rule engine |
+| Solana adapter | Maps CoinGecko onchain fields into snapshots; `solana` is the first live source |
+| `compi_solana_scout` | Token brief with required figures and attribution |
+| `compi_solana_new_pools` | Megafilter discovery plus rule screening with pass/drop reasons |
+| Aliases | `compi_scout` (`source=solana`), `compi_screen` (`source=solana`) |
+
+Tool responses use the compi data wrapper shape: `outcome`, `reason`, `asOf`, `data`.
 
 ## MCP tools (read only)
 
-| Tool | Description |
+| Tool | Purpose |
 | --- | --- |
-| `scout_list_rules` | Rule catalog and active thresholds |
-| `scout_run_screen` | Full discover → enrich → evaluate run |
-| `scout_explain_pool` | Figures and decisions for one `poolAddress` |
-| `scout_render_brief` | Markdown brief plus optional signature |
+| `compi_solana_scout` | Brief for one token address or search query |
+| `compi_solana_new_pools` | Screen new Solana pools with overridable rules |
+| `compi_scout` | Alias when `source` is `solana` |
+| `compi_screen` | Alias when `source` is `solana` |
 
-No trading, swaps, or wallet spend tools are exposed.
+## Default screen rules (overridable)
 
-## CoinGecko attribution
+| Rule | Default |
+| --- | --- |
+| Venue | `solana` |
+| Minimum liquidity | `reserve_in_usd` ≥ 10 000 USD |
+| Minimum 24h volume | `volume_usd.h24` ≥ 1 000 USD |
+| Maximum pool age | 72 hours from `pool_created_at` |
+| Mint authority | must be off (`"no"`) |
+| Freeze authority | must be off (`"no"`) |
+| Top 10 holder share | drop if `holders.distribution_percentage.top_10` > 40 when present |
 
-Display and brief footer include: **Data by CoinGecko API**.
+Env overrides: `SCOUT_MIN_RESERVE_USD`, `SCOUT_MIN_VOLUME_H24_USD`, `SCOUT_MAX_POOL_AGE_HOURS`, `SCOUT_MAX_TOP10_HOLDER_PCT`.
+
+## Attribution
+
+Follow the [CoinGecko attribution guide](https://brand.coingecko.com/resources/attribution-guide).
+
+- Onchain figures: **On-chain data provided by GeckoTerminal** and **Powered by Coingecko API**
+- Listed coin reference from `/simple/price`: **Price data by Coingecko**
+
+Use official CoinGecko and GeckoTerminal brand assets from the brand kit, not attribution sample images. Do not imply partnership or endorsement.
+
+## Security
+
+Never commit API keys. Leaked keys disqualify the hackathon entry. This repo includes `.env.example` with an empty key and `.gitignore` for `.env`.
 
 ## License
 

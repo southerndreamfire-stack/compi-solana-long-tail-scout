@@ -1,26 +1,45 @@
-export type JsonApiPoolItem = {
-  id: string;
-  type: string;
-  attributes: {
-    address: string;
-    name: string;
-    pool_created_at: string;
-    reserve_in_usd: string;
-    volume_usd?: {
-      h24?: string;
-    };
-    base_token_price_usd?: string;
-    [key: string]: unknown;
-  };
-  relationships?: {
-    base_token?: { data?: { id: string; type: string } };
-    quote_token?: { data?: { id: string; type: string } };
-    dex?: { data?: { id: string; type: string } };
-  };
+export type PoolAttributes = {
+  address: string;
+  name: string;
+  pool_created_at?: string;
+  reserve_in_usd?: string;
+  base_token_price_usd?: string;
+  volume_usd?: { h24?: string };
 };
 
-export type NewPoolsResponse = {
-  data: JsonApiPoolItem[];
+export type JsonApiItem<T> = {
+  id: string;
+  type: string;
+  attributes: T;
+  relationships?: Record<string, { data?: { id: string; type: string } }>;
+};
+
+export type SearchPoolsResponse = {
+  data: JsonApiItem<PoolAttributes>[];
+  included?: Array<{
+    id: string;
+    type: string;
+    attributes: {
+      address?: string;
+      name?: string;
+      symbol?: string;
+      coingecko_coin_id?: string | null;
+    };
+  }>;
+};
+
+export type TokenResponse = {
+  data: {
+    attributes: {
+      address: string;
+      name: string;
+      symbol: string;
+      price_usd?: string;
+      volume_usd?: { h24?: string };
+      total_reserve_in_usd?: string;
+      coingecko_coin_id?: string | null;
+    };
+  };
 };
 
 export type TokenInfoResponse = {
@@ -29,9 +48,18 @@ export type TokenInfoResponse = {
       address: string;
       name: string;
       symbol: string;
-      mint_authority: string;
-      freeze_authority: string;
-      [key: string]: unknown;
+      mint_authority: string | null;
+      freeze_authority: string | null;
+      holders?: {
+        count?: number;
+        distribution_percentage?: {
+          top_10?: number | null;
+          [key: string]: number | null | undefined;
+        };
+      };
+      gt_score?: number;
+      gt_verified?: boolean;
+      is_honeypot?: string;
     };
   };
 };
@@ -39,7 +67,6 @@ export type TokenInfoResponse = {
 export type TopHoldersResponse = {
   data: {
     attributes: {
-      last_updated_at?: string;
       holders: Array<{
         rank: number;
         address: string;
@@ -49,10 +76,14 @@ export type TopHoldersResponse = {
   };
 };
 
-export type TokenPriceResponse = {
-  data: {
-    attributes: {
-      token_prices: Record<string, string>;
-    };
-  };
+export type TokenPoolsResponse = {
+  data: JsonApiItem<PoolAttributes>[];
+};
+
+export type MegafilterResponse = {
+  data: JsonApiItem<PoolAttributes>[];
+};
+
+export type SimplePriceResponse = {
+  [id: string]: { usd?: number };
 };

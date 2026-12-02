@@ -1,76 +1,44 @@
 import { describe, expect, it } from "vitest";
-import { evaluateRules, tagFigure, coingeckoSource } from "../src/compi-briefs/index.js";
-import { DEFAULT_SCOUT_RULE_CONFIG } from "../src/scout/config.js";
+import { evaluateSnapshotRules, sourcedFigure, coinGeckoSource } from "../src/compi-briefs/index.js";
+import { DEFAULT_SCREEN_RULES } from "../src/scout/config.js";
+import type { MarketSnapshot } from "../src/compi-briefs/types.js";
+import nonSolana from "./fixtures/generic/hyperliquid_snapshot.json";
 
-const fetchedAt = "2026-12-02T12:00:00Z";
-
-function baseFigures(overrides: Record<string, ReturnType<typeof tagFigure>>) {
-  const defaults: Record<string, ReturnType<typeof tagFigure>> = {
-    reserve_in_usd: tagFigure({
-      key: "reserve_in_usd",
-      value: 50_000,
-      unit: "USD",
-      source: coingeckoSource("/onchain/networks/solana/new_pools", "data[].attributes.reserve_in_usd", fetchedAt),
-    }),
-    pool_age_hours: tagFigure({
-      key: "pool_age_hours",
-      value: 24,
-      unit: "hours",
-      source: coingeckoSource("/onchain/networks/solana/new_pools", "data[].attributes.pool_created_at", fetchedAt),
-    }),
-    mint_authority: tagFigure({
-      key: "mint_authority",
-      value: "no",
-      source: coingeckoSource("/onchain/networks/solana/tokens/x/info", "data.attributes.mint_authority", fetchedAt),
-    }),
-    freeze_authority: tagFigure({
-      key: "freeze_authority",
-      value: "no",
-      source: coingeckoSource("/onchain/networks/solana/tokens/x/info", "data.attributes.freeze_authority", fetchedAt),
-    }),
-    top10_holder_pct: tagFigure({
-      key: "top10_holder_pct",
-      value: 45,
-      unit: "percent",
-      source: coingeckoSource("/onchain/networks/solana/tokens/x/top_holders", "data.attributes.holders[].percentage", fetchedAt),
-    }),
+function solanaPassSnapshot(): MarketSnapshot {
+  return {
+    identity: "PoolPass",
+    venue: "solana",
+    asOf: "2026-12-02T12:00:00Z",
+    figures: [
+      sourcedFigure({ label: "liquidityUsd", value: 50_000, source: coinGeckoSource("/x", "liquidity") }),
+      sourcedFigure({ label: "volumeH24Usd", value: 5_000, source: coinGeckoSource("/x", "volume") }),
+      sourcedFigure({ label: "poolAgeHours", value: 24, source: coinGeckoSource("/x", "age") }),
+      sourcedFigure({ label: "mintAuthority", value: "no", source: coinGeckoSource("/x", "mint") }),
+      sourcedFigure({ label: "freezeAuthority", value: "no", source: coinGeckoSource("/x", "freeze") }),
+      sourcedFigure({ label: "top10HolderSharePct", value: 30, source: coinGeckoSource("/x", "top10") }),
+    ],
   };
-  return { ...defaults, ...overrides };
 }
 
-describe("evaluateRules", () => {
-  it("passes a clean candidate", () => {
-    const { verdict } = evaluateRules(baseFigures({}), DEFAULT_SCOUT_RULE_CONFIG);
+describe("evaluateSnapshotRules", () => {
+  it("passes a clean Solana snapshot", () => {
+    const { verdict } = evaluateSnapshotRules(solanaPassSnapshot(), DEFAULT_SCREEN_RULES);
     expect(verdict).toBe("pass");
   });
 
-  it("drops low reserve", () => {
-    const { verdict, decisions } = evaluateRules(
-      baseFigures({
-        reserve_in_usd: tagFigure({
-          key: "reserve_in_usd",
-          value: 100,
-          unit: "USD",
-          source: coingeckoSource("/x", "reserve_in_usd", fetchedAt),
-        }),
-      }),
-      DEFAULT_SCOUT_RULE_CONFIG,
-    );
+  it("drops when mint authority is on", () => {
+    const snap = solanaPassSnapshot();
+    snap.figures.find((f) => f.label === "mintAuthority")!.value = "Auth111";
+    const { verdict } = evaluateSnapshotRules(snap, DEFAULT_SCREEN_RULES);
     expect(verdict).toBe("drop");
-    expect(decisions.find((d) => d.ruleId === "min_reserve_usd")?.outcome).toBe("drop");
   });
 
-  it("drops when mint authority is live", () => {
-    const { verdict } = evaluateRules(
-      baseFigures({
-        mint_authority: tagFigure({
-          key: "mint_authority",
-          value: "SomeAuth",
-          source: coingeckoSource("/x", "mint_authority", fetchedAt),
-        }),
-      }),
-      DEFAULT_SCOUT_RULE_CONFIG,
-    );
+  it("evaluates a non-Solana fixture snapshot with the same predicates", () => {
+    const { verdict, decisions } = evaluateSnapshotRules(nonSolana as MarketSnapshot, {
+      ...DEFAULT_SCREEN_RULES,
+      venue: "hyperliquid",
+    });
     expect(verdict).toBe("drop");
+    expect(decisions.some((d) => d.ruleId === "min_volume_h24_usd" && d.outcome === "drop")).toBe(true);
   });
 });

@@ -1,68 +1,73 @@
-import type { CandidateVerdict, ScoutRunSummary, TaggedFigure } from "./types.js";
+import type { NewPoolsBrief, SourcedFigure, TokenBrief } from "./types.js";
 
-const ATTRIBUTION = "Data by CoinGecko API";
+const ONCHAIN_ATTR = "On-chain data provided by GeckoTerminal";
+const PRICE_ATTR = "Price data by Coingecko";
 
-function formatFigure(f: TaggedFigure): string {
+function formatFigure(f: SourcedFigure): string {
   if (f.value === null) {
     return `null (${f.nullReason ?? "unknown"})`;
   }
-  const unit = f.unit ? ` ${f.unit}` : "";
-  return `${f.value}${unit}`;
+  return String(f.value);
 }
 
-function cite(f: TaggedFigure): string {
-  if (!f.source) return "source: unavailable";
-  return `${f.source.endpoint} \`${f.source.fieldPath}\` @ ${f.source.fetchedAtUtc}`;
+function cite(f: SourcedFigure): string {
+  if (!f.source) return "";
+  return `${f.source.path} · ${f.source.field}`;
 }
 
-export function renderBriefMarkdown(summary: ScoutRunSummary, signature?: string): string {
+export function renderTokenBriefMarkdown(brief: TokenBrief): string {
   const lines: string[] = [];
-  lines.push("# compi Solana new pool daily brief");
+  lines.push("# compi Solana token brief");
   lines.push("");
-  lines.push(`Generated: ${summary.generatedAtUtc} UTC`);
-  lines.push(`Run: ${summary.runId}`);
-  lines.push(`Mode: ${summary.dataMode}`);
+  lines.push(`Token: \`${brief.tokenAddress}\``);
+  lines.push(`As of: ${brief.asOf}`);
   lines.push("");
-  lines.push(`Passed: ${summary.passed.length} | Dropped: ${summary.dropped.length}`);
-  lines.push("");
-
-  if (summary.passed.length === 0) {
-    lines.push("_No pools passed screening in this run._");
-    lines.push("");
-  }
-
-  for (const c of summary.passed) {
-    lines.push(`## PASS — ${c.figures.pool_name?.value ?? c.poolAddress}`);
-    lines.push("");
-    lines.push(`Pool: \`${c.poolAddress}\``);
-    lines.push(`Base token: \`${c.baseTokenAddress}\``);
-    lines.push("");
-    for (const key of Object.keys(c.figures).sort()) {
-      const fig = c.figures[key]!;
-      lines.push(`- **${key}**: ${formatFigure(fig)} (${cite(fig)})`);
+  for (const f of brief.figures) {
+    lines.push(`- **${f.label}**: ${formatFigure(f)}`);
+    if (f.source) {
+      lines.push(`  - source: ${cite(f)}`);
     }
-    lines.push("");
   }
-
-  if (summary.dropped.length > 0) {
-    lines.push("## Dropped (sample)");
-    lines.push("");
-    for (const c of summary.dropped.slice(0, 10)) {
-      const failed = c.decisions.filter((d) => d.outcome === "drop");
-      lines.push(
-        `- \`${c.poolAddress}\`: ${failed.map((d) => d.message).join("; ")}`,
-      );
-    }
-    lines.push("");
-  }
-
+  lines.push("");
   lines.push("---");
-  lines.push(ATTRIBUTION);
-  lines.push("");
-  lines.push("Screening only. Not financial advice. No trades are placed.");
-  if (signature) {
-    lines.push("");
-    lines.push(`Brief signature (Ed25519, off chain): \`${signature}\``);
+  for (const a of brief.attribution) {
+    lines.push(a);
   }
+  lines.push(ONCHAIN_ATTR);
+  if (brief.figures.some((f) => f.source?.path.includes("/simple/price"))) {
+    lines.push(PRICE_ATTR);
+  }
+  lines.push("Powered by Coingecko API");
+  lines.push("");
+  lines.push("Research only. Not financial advice. No trades are placed.");
+  return lines.join("\n");
+}
+
+export function renderNewPoolsBriefMarkdown(brief: NewPoolsBrief): string {
+  const lines: string[] = [];
+  lines.push("# compi Solana new pools brief");
+  lines.push("");
+  lines.push(`As of: ${brief.asOf}`);
+  lines.push(`Passed: ${brief.passed.length} | Dropped: ${brief.dropped.length}`);
+  lines.push("");
+  for (const item of brief.passed) {
+    lines.push(`## PASS ${item.poolName ?? item.poolAddress}`);
+    lines.push(`Pool: \`${item.poolAddress}\` · Token: \`${item.baseTokenAddress}\``);
+    for (const f of item.snapshot.figures) {
+      lines.push(`- **${f.label}**: ${formatFigure(f)}`);
+    }
+    lines.push("");
+  }
+  if (brief.dropped.length > 0) {
+    lines.push("## Dropped (sample)");
+    for (const item of brief.dropped.slice(0, 10)) {
+      const reasons = item.decisions.filter((d) => d.outcome === "drop").map((d) => d.reason);
+      lines.push(`- \`${item.poolAddress}\`: ${reasons.join("; ")}`);
+    }
+    lines.push("");
+  }
+  lines.push("---");
+  lines.push(ONCHAIN_ATTR);
+  lines.push("Powered by Coingecko API");
   return lines.join("\n");
 }
