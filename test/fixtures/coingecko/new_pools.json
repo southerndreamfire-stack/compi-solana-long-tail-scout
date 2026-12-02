@@ -1,0 +1,76 @@
+{
+  "data": [
+    {
+      "id": "solana_PoolPass111111111111111111111111111111111111",
+      "type": "pool",
+      "attributes": {
+        "address": "PoolPass111111111111111111111111111111111111",
+        "name": "GOOD / SOL",
+        "pool_created_at": "2026-12-01T10:00:00Z",
+        "reserve_in_usd": "52000.12",
+        "volume_usd": { "h24": "12500.5" }
+      },
+      "relationships": {
+        "base_token": { "data": { "id": "solana_TokenPass1111111111111111111111111111111111", "type": "token" } },
+        "quote_token": { "data": { "id": "solana_So11111111111111111111111111111111111111112", "type": "token" } },
+        "dex": { "data": { "id": "raydium", "type": "dex" } }
+      }
+    },
+    {
+      "id": "solana_PoolLowLiq222222222222222222222222222222222",
+      "type": "pool",
+      "attributes": {
+        "address": "PoolLowLiq222222222222222222222222222222222",
+        "name": "LOW / SOL",
+        "pool_created_at": "2026-12-01T11:00:00Z",
+        "reserve_in_usd": "250.0",
+        "volume_usd": { "h24": "80" }
+      },
+      "relationships": {
+        "base_token": { "data": { "id": "solana_TokenLowLiq22222222222222222222222222222222", "type": "token" } }
+      }
+    },
+    {
+      "id": "solana_PoolYoung333333333333333333333333333333333",
+      "type": "pool",
+      "attributes": {
+        "address": "PoolYoung333333333333333333333333333333333",
+        "name": "YOUNG / SOL",
+        "pool_created_at": "2026-12-02T11:30:00Z",
+        "reserve_in_usd": "90000",
+        "volume_usd": { "h24": "40000" }
+      },
+      "relationships": {
+        "base_token": { "data": { "id": "solana_TokenYoung33333333333333333333333333333333", "type": "token" } }
+      }
+    },
+    {
+      "id": "solana_PoolMint4444444444444444444444444444444444",
+      "type": "pool",
+      "attributes": {
+        "address": "PoolMint4444444444444444444444444444444444",
+        "name": "MINT / SOL",
+        "pool_created_at": "2026-12-01T08:00:00Z",
+        "reserve_in_usd": "80000",
+        "volume_usd": { "h24": "22000" }
+      },
+      "relationships": {
+        "base_token": { "data": { "id": "solana_TokenMint444444444444444444444444444444444", "type": "token" } }
+      }
+    },
+    {
+      "id": "solana_PoolConc555555555555555555555555555555555",
+      "type": "pool",
+      "attributes": {
+        "address": "PoolConc555555555555555555555555555555555",
+        "name": "WHALE / SOL",
+        "pool_created_at": "2026-12-01T09:00:00Z",
+        "reserve_in_usd": "120000",
+        "volume_usd": { "h24": "55000" }
+      },
+      "relationships": {
+        "base_token": { "data": { "id": "solana_TokenConc555555555555555555555555555555555", "type": "token" } }
+      }
+    }
+  ]
+}

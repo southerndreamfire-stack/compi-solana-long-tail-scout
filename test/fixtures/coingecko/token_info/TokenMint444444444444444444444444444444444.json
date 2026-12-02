@@ -1,0 +1,11 @@
+{
+  "data": {
+    "attributes": {
+      "address": "TokenMint444444444444444444444444444444444",
+      "name": "Mint Live Token",
+      "symbol": "MINT",
+      "mint_authority": "AuthWallet1111111111111111111111111111111",
+      "freeze_authority": "no"
+    }
+  }
+}

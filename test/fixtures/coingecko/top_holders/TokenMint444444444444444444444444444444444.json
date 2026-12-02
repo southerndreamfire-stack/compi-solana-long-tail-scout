@@ -1,0 +1,9 @@
+{
+  "data": {
+    "attributes": {
+      "holders": [
+        { "rank": 1, "address": "H1", "percentage": 15.0 }
+      ]
+    }
+  }
+}
