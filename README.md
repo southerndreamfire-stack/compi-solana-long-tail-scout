@@ -3,7 +3,7 @@
 Public hackathon entry for **CoinGecko API × Superteam Long Tail**, AI Agents track only. Read only agent tools that produce short, sourced briefs for Solana long tail tokens and new pools. Built on a reusable **compi briefs** layer (source tagged figures and a venue neutral pass/drop rule engine) with CoinGecko onchain data as the first live source.
 
 **Screenshots:** [`docs/screenshots/`](docs/screenshots/)  
-**Demo video:** TODO (3 minute walkthrough link)
+**Demo video:** [Watch the 3 minute demo](https://github.com/southerndreamfire-stack/compi-solana-long-tail-scout/releases/download/demo-v1/compi-solana-long-tail-scout-demo.mp4)
 
 Spec: [`uploads/ai-agents-solana-scout-spec.md`](uploads/ai-agents-solana-scout-spec.md)
 
