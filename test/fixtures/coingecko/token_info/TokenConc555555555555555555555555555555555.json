@@ -1,0 +1,14 @@
+{
+  "data": {
+    "attributes": {
+      "address": "TokenConc555555555555555555555555555555555",
+      "name": "Whale Token",
+      "symbol": "WHALE",
+      "mint_authority": "no",
+      "freeze_authority": "no",
+      "holders": {
+        "distribution_percentage": { "top_10": 55 }
+      }
+    }
+  }
+}

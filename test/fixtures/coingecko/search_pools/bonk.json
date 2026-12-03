@@ -1,0 +1,46 @@
+{
+  "data": [
+    {
+      "id": "solana_pool_a",
+      "type": "pool",
+      "attributes": {
+        "address": "PoolBonkA1111111111111111111111111111111111",
+        "name": "BONK / SOL",
+        "pool_created_at": "2026-12-01T09:00:00Z",
+        "reserve_in_usd": "50000",
+        "volume_usd": { "h24": "9000" },
+        "base_token_price_usd": "0.00002"
+      },
+      "relationships": {
+        "base_token": { "data": { "id": "solana_TokenBonkA1111111111111111111111111111111", "type": "token" } }
+      }
+    },
+    {
+      "id": "solana_pool_b",
+      "type": "pool",
+      "attributes": {
+        "address": "PoolBonkB222222222222222222222222222222222",
+        "name": "BONK2 / SOL",
+        "pool_created_at": "2026-12-01T10:00:00Z",
+        "reserve_in_usd": "60000",
+        "volume_usd": { "h24": "11000" },
+        "base_token_price_usd": "0.00003"
+      },
+      "relationships": {
+        "base_token": { "data": { "id": "solana_TokenBonkB2222222222222222222222222222222", "type": "token" } }
+      }
+    }
+  ],
+  "included": [
+    {
+      "id": "solana_TokenBonkA1111111111111111111111111111111",
+      "type": "token",
+      "attributes": { "address": "TokenBonkA1111111111111111111111111111111", "name": "Bonk A", "symbol": "BONK", "coingecko_coin_id": null }
+    },
+    {
+      "id": "solana_TokenBonkB2222222222222222222222222222222",
+      "type": "token",
+      "attributes": { "address": "TokenBonkB2222222222222222222222222222222", "name": "Bonk B", "symbol": "BONK", "coingecko_coin_id": null }
+    }
+  ]
+}

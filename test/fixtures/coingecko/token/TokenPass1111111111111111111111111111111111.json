@@ -1,0 +1,13 @@
+{
+  "data": {
+    "attributes": {
+      "address": "TokenPass1111111111111111111111111111111111",
+      "name": "Good Token",
+      "symbol": "GOOD",
+      "price_usd": "0.0042",
+      "volume_usd": { "h24": "12500.5" },
+      "total_reserve_in_usd": "52000.12",
+      "coingecko_coin_id": null
+    }
+  }
+}

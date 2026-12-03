@@ -1,0 +1,40 @@
+{
+  "identity": "HYPE-PERP",
+  "venue": "hyperliquid",
+  "asOf": "2026-12-02T12:00:00Z",
+  "figures": [
+    {
+      "label": "liquidityUsd",
+      "value": 500000,
+      "source": { "provider": "fixture", "path": "/hyperliquid/book", "field": "depthUsd" }
+    },
+    {
+      "label": "volumeH24Usd",
+      "value": 50,
+      "source": { "provider": "fixture", "path": "/hyperliquid/ticker", "field": "volume24h" }
+    },
+    {
+      "label": "poolAgeHours",
+      "value": 12,
+      "source": { "provider": "fixture", "path": "/hyperliquid/market", "field": "listingAgeHours" }
+    },
+    {
+      "label": "mintAuthority",
+      "value": "no",
+      "source": null,
+      "nullReason": "not_applicable_non_solana"
+    },
+    {
+      "label": "freezeAuthority",
+      "value": "no",
+      "source": null,
+      "nullReason": "not_applicable_non_solana"
+    },
+    {
+      "label": "top10HolderSharePct",
+      "value": null,
+      "nullReason": "not_applicable",
+      "source": null
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "compi-solana-long-tail-scout",
+  "version": "0.1.0",
+  "description": "compi Long Tail hackathon: Solana new pool scout with compi briefs (read only)",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "compi-scout": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "start:mcp": "node dist/mcp.js",
+    "scout": "node dist/cli.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.1",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

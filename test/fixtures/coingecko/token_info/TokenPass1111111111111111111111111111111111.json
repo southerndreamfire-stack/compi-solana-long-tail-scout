@@ -1,0 +1,14 @@
+{
+  "data": {
+    "attributes": {
+      "address": "TokenPass1111111111111111111111111111111111",
+      "name": "Good Token",
+      "symbol": "GOOD",
+      "mint_authority": "no",
+      "freeze_authority": "no",
+      "holders": {
+        "distribution_percentage": { "top_10": 35 }
+      }
+    }
+  }
+}

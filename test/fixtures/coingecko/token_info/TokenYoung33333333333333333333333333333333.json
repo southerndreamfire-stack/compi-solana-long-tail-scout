@@ -1,0 +1,11 @@
+{
+  "data": {
+    "attributes": {
+      "address": "TokenYoung33333333333333333333333333333333",
+      "name": "Young Token",
+      "symbol": "YOUNG",
+      "mint_authority": "no",
+      "freeze_authority": "no"
+    }
+  }
+}

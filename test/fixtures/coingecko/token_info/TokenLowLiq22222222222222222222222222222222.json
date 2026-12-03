@@ -1,0 +1,14 @@
+{
+  "data": {
+    "attributes": {
+      "address": "TokenLowLiq22222222222222222222222222222222",
+      "name": "Low Liq Token",
+      "symbol": "LOW",
+      "mint_authority": "no",
+      "freeze_authority": "no",
+      "holders": {
+        "distribution_percentage": { "top_10": 25 }
+      }
+    }
+  }
+}
