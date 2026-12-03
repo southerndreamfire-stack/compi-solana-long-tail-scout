@@ -2,7 +2,7 @@
 
 Public hackathon entry for **CoinGecko API × Superteam Long Tail**, AI Agents track only. Read only agent tools that produce short, sourced briefs for Solana long tail tokens and new pools. Built on a reusable **compi briefs** layer (source tagged figures and a venue neutral pass/drop rule engine) with CoinGecko onchain data as the first live source.
 
-**Screenshots:** TODO (`docs/screenshots/`) sourced brief, ambiguous search, new pools brief, attribution  
+**Screenshots:** [`docs/screenshots/`](docs/screenshots/)  
 **Demo video:** TODO (3 minute walkthrough link)
 
 Spec: [`uploads/ai-agents-solana-scout-spec.md`](uploads/ai-agents-solana-scout-spec.md)
@@ -105,6 +105,23 @@ Tool responses use the compi data wrapper shape: `outcome`, `reason`, `asOf`, `d
 | Top 10 holder share | drop if `holders.distribution_percentage.top_10` > 40 when present |
 
 Env overrides: `SCOUT_MIN_RESERVE_USD`, `SCOUT_MIN_VOLUME_H24_USD`, `SCOUT_MAX_POOL_AGE_HOURS`, `SCOUT_MAX_TOP10_HOLDER_PCT`.
+
+
+## Screenshots
+
+Live CoinGecko Solana runs, captured on 3 Dec 2026.
+
+Ambiguous name search, no token selected:
+
+![Ambiguous search candidates](docs/screenshots/ambiguous-search.png)
+
+Sourced Bonk brief, including CoinGecko attribution:
+
+![Bonk brief with sources](docs/screenshots/bonk-brief.png)
+
+New pools brief, with pass and drop reasons. Null figures include a reason and are never invented:
+
+![New pools pass and drop](docs/screenshots/new-pools.png)
 
 ## Attribution
 
